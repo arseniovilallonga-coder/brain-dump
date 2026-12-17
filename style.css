@@ -1,0 +1,786 @@
+/* ===== Reset: remove the browser's default spacing ===== */
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+/* "hidden" must always win, even over classes that set display */
+[hidden] {
+  display: none !important;
+}
+
+/* ===== Colours in one place, so you can change the whole look quickly ===== */
+:root {
+  --bg: #f4f1ea;          /* page background */
+  --surface: #ffffff;     /* text box */
+  --bubble: #1f3a34;      /* note bubbles */
+  --bubble-text: #f4f1ea;
+  --muted: #8a8577;       /* secondary text */
+  --line: #e3ded2;        /* borders */
+  --pill: #e9e4d8;        /* chips and tabs when not selected */
+  --accent: #e07a3f;      /* send button, selected chip, focus */
+  --radius: 18px;
+}
+
+/* ===== Page layout: everything stacked vertically ===== */
+body {
+  font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+  background: var(--bg);
+  color: #222;
+  display: flex;
+  flex-direction: column;
+  height: 100dvh;          /* full screen height, also correct on iPhone */
+  max-width: 640px;        /* on a wide PC screen it stays phone-like */
+  margin: 0 auto;
+}
+
+button {
+  font: inherit;
+  cursor: pointer;
+}
+
+/* ===== Top bar ===== */
+.top-bar {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  padding: calc(16px + env(safe-area-inset-top)) 20px 10px;
+}
+
+.top-bar h1 {
+  font-size: 1.25rem;
+  font-weight: 700;
+}
+
+.note-count {
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+
+/* ===== NEW: filter tabs ===== */
+.filters {
+  display: flex;
+  gap: 6px;
+  padding: 0 16px 10px;
+  overflow-x: auto;          /* swipe sideways if they don't fit */
+  scrollbar-width: none;     /* hide the scrollbar */
+  border-bottom: 1px solid var(--line);
+  flex-shrink: 0;
+}
+
+.filters::-webkit-scrollbar { display: none; }
+
+.filter-btn {
+  border: none;
+  background: var(--pill);
+  color: #444;
+  padding: 6px 12px;
+  border-radius: 999px;
+  font-size: 0.85rem;
+  white-space: nowrap;
+}
+
+.filter-btn.active {
+  background: var(--bubble);
+  color: var(--bubble-text);
+}
+
+/* ===== Chat area: the only part that scrolls ===== */
+.chat {
+  flex: 1;
+  overflow-y: auto;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.empty-state {
+  margin: auto;
+  text-align: center;
+  color: var(--muted);
+  line-height: 1.5;
+  white-space: pre-line;
+}
+
+/* "Today", "Yesterday"... pills between days */
+.day-separator {
+  align-self: center;
+  font-size: 0.75rem;
+  color: var(--muted);
+  background: var(--pill);
+  padding: 4px 10px;
+  border-radius: 999px;
+  margin: 12px 0 6px;
+}
+
+/* ===== One note bubble ===== */
+.note {
+  align-self: flex-end;   /* right side, like your own WhatsApp messages */
+  max-width: 80%;
+  background: var(--bubble);
+  color: var(--bubble-text);
+  padding: 10px 14px 6px;
+  border-radius: var(--radius) var(--radius) 4px var(--radius);
+  animation: pop 0.15s ease-out;
+}
+
+/* Checkbox + text side by side */
+.note-body {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.note-check {
+  width: 18px;
+  height: 18px;
+  margin-top: 2px;
+  accent-color: var(--accent);
+  flex-shrink: 0;
+  cursor: pointer;
+}
+
+.note-text {
+  white-space: pre-wrap;   /* keeps your line breaks */
+  overflow-wrap: anywhere; /* long links don't break the layout */
+  line-height: 1.4;
+}
+
+/* A finished to-do: faded and crossed out */
+.note.done {
+  opacity: 0.55;
+}
+
+.note.done .note-text {
+  text-decoration: line-through;
+}
+
+.note-meta {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.7rem;
+  margin-top: 6px;
+}
+
+.note-time {
+  opacity: 0.7;
+}
+
+/* NEW: the category tag on each bubble (a real <select>, styled as a pill) */
+.tag {
+  appearance: none;
+  -webkit-appearance: none;
+  border: none;
+  background: rgba(255, 255, 255, 0.14);
+  color: inherit;
+  font: inherit;
+  font-size: 0.72rem;
+  padding: 2px 8px;
+  border-radius: 999px;
+  cursor: pointer;
+}
+
+.tag option {
+  color: #222;              /* the dropdown list itself has a white background */
+}
+
+.delete-btn {
+  background: none;
+  border: none;
+  color: inherit;
+  font-size: 0.8rem;
+  opacity: 0;              /* hidden until you hover the note on PC */
+  transition: opacity 0.15s;
+}
+
+.note:hover .delete-btn,
+.delete-btn:focus {
+  opacity: 0.8;
+}
+
+/* Phones have no "hover", so show the button a bit all the time */
+@media (hover: none) {
+  .delete-btn { opacity: 0.6; }
+}
+
+/* ===== Bottom area ===== */
+.composer-area {
+  border-top: 1px solid var(--line);
+  background: var(--bg);
+  padding: 10px 16px calc(12px + env(safe-area-inset-bottom));
+}
+
+/* NEW: category chips */
+.chips {
+  display: flex;
+  gap: 6px;
+  margin-bottom: 8px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.chips::-webkit-scrollbar { display: none; }
+
+.chip {
+  border: 1px solid transparent;
+  background: var(--pill);
+  color: #444;
+  padding: 5px 10px;
+  border-radius: 999px;
+  font-size: 0.82rem;
+  white-space: nowrap;
+  transition: background 0.12s, color 0.12s;
+}
+
+.chip .code {
+  font-size: 0.7rem;
+  opacity: 0.55;
+  margin-left: 4px;
+}
+
+.chip.active {
+  background: var(--accent);
+  color: #fff;
+}
+
+.composer {
+  display: flex;
+  gap: 8px;
+}
+
+textarea {
+  flex: 1;
+  resize: none;
+  border: 1px solid #d8d2c4;
+  border-radius: 22px;
+  padding: 10px 16px;
+  font: inherit;
+  font-size: 16px;   /* 16px or more stops the iPhone from zooming in when you tap */
+  line-height: 1.4;
+  max-height: 140px;
+  background: var(--surface);
+  outline: none;
+}
+
+textarea:focus {
+  border-color: var(--accent);
+}
+
+#send-btn {
+  width: 44px;               /* 44px = Apple's minimum comfortable tap size */
+  height: 44px;
+  border-radius: 50%;
+  border: none;
+  background: var(--accent);
+  color: #fff;
+  font-size: 1.1rem;
+  align-self: flex-end;
+  flex-shrink: 0;
+}
+
+#send-btn:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+/* ===== NEW: toast message ===== */
+.toast {
+  position: fixed;
+  left: 50%;
+  bottom: 140px;
+  transform: translateX(-50%) translateY(10px);
+  background: #222;
+  color: #fff;
+  font-size: 0.85rem;
+  padding: 8px 14px;
+  border-radius: 999px;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.2s, transform 0.2s;
+}
+
+.toast.show {
+  opacity: 0.92;
+  transform: translateX(-50%) translateY(0);
+}
+
+/* ===== NEW (Lesson 3): photos ===== */
+
+/* Photo inside a bubble */
+.note-photo {
+  display: block;
+  max-width: 100%;
+  max-height: 320px;
+  border-radius: 12px;
+  margin: 2px 0 6px;
+  cursor: zoom-in;
+  object-fit: cover;
+}
+
+/* Bubbles with a photo get a bit less padding around the image */
+.note.has-photo {
+  padding-top: 6px;
+}
+
+/* Camera button next to the text box */
+.photo-btn {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: var(--pill);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.2rem;
+  cursor: pointer;
+  align-self: flex-end;
+  flex-shrink: 0;
+}
+
+/* Preview of the photo you're about to send */
+.photo-preview {
+  position: relative;
+  width: 72px;
+  height: 72px;
+  margin-bottom: 8px;
+}
+
+.photo-preview[hidden] {
+  display: none;
+}
+
+.photo-preview img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: 12px;
+  border: 2px solid var(--accent);
+}
+
+.photo-remove {
+  position: absolute;
+  top: -6px;
+  right: -6px;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  border: none;
+  background: #222;
+  color: #fff;
+  font-size: 0.7rem;
+}
+
+/* Full-screen viewer */
+.lightbox {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.9);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  z-index: 10;
+  cursor: zoom-out;
+}
+
+.lightbox[hidden] {
+  display: none;
+}
+
+.lightbox img {
+  max-width: 100%;
+  max-height: 100%;
+  border-radius: 8px;
+}
+
+/* ===== NEW (Lesson 4): backup line ===== */
+
+.title-block {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+}
+
+.backup-status {
+  border: none;
+  background: none;
+  padding: 0;
+  font-size: 0.72rem;
+  color: var(--muted);
+  cursor: pointer;
+}
+
+.backup-status.warning {
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.top-bar {
+  align-items: flex-start;
+}
+
+/* ===== NEW (Lesson 4): Car tab ===== */
+
+/* In the Car tab the chat composer is hidden */
+body.car-mode .composer-area {
+  display: none;
+}
+
+body.car-mode .chat {
+  gap: 10px;
+}
+
+.car-actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.btn-primary,
+.btn-secondary,
+.btn-danger {
+  border: none;
+  border-radius: 999px;
+  padding: 9px 14px;
+  font-size: 0.88rem;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.btn-primary { background: var(--accent); color: #fff; }
+.btn-secondary { background: var(--pill); color: #333; cursor: pointer; }
+.btn-danger { background: #f6dcd6; color: #b23b22; }
+
+.btn-secondary:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.btn-link {
+  border: none;
+  background: none;
+  color: #b23b22;
+  font-size: 0.85rem;
+}
+
+.car-summary {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+
+.stat-card,
+.car-card {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 10px 12px;
+}
+
+.stat-card {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.stat-label {
+  font-size: 0.72rem;
+  color: var(--muted);
+}
+
+.stat-value {
+  font-size: 0.95rem;
+  font-weight: 700;
+  line-height: 1.25;
+}
+
+.stat-sub {
+  font-size: 0.72rem;
+  color: var(--muted);
+}
+
+.car-card-title,
+.car-section-title {
+  font-size: 0.85rem;
+  font-weight: 700;
+  margin-bottom: 8px;
+}
+
+.car-section-title {
+  margin: 6px 2px 0;
+}
+
+.year-row {
+  display: grid;
+  grid-template-columns: 42px 1fr 90px;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.82rem;
+  padding: 3px 0;
+}
+
+.year-bar {
+  height: 10px;
+  background: var(--pill);
+  border-radius: 999px;
+  overflow: hidden;
+}
+
+.year-bar-fill {
+  height: 100%;
+  background: var(--bubble);
+  border-radius: 999px;
+}
+
+.year-amount {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+/* One repair in the history list (a button, so the whole card is tappable) */
+.car-record {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  width: 100%;
+  text-align: left;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 10px 12px;
+  color: inherit;
+}
+
+.car-record:hover {
+  border-color: #cfc8b8;
+}
+
+.car-record-main {
+  flex: 1;
+  min-width: 0;
+}
+
+.car-record-top {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 0.78rem;
+  color: var(--muted);
+}
+
+.car-record-cost {
+  font-weight: 700;
+  color: #222;
+  font-size: 0.92rem;
+}
+
+.car-record-desc {
+  margin: 2px 0 6px;
+  line-height: 1.35;
+}
+
+.car-record-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.mini-tag {
+  font-size: 0.7rem;
+  background: var(--pill);
+  padding: 2px 7px;
+  border-radius: 999px;
+}
+
+.mini-tag.subtle {
+  background: none;
+  color: var(--muted);
+  padding-left: 0;
+}
+
+.car-record-thumb {
+  width: 48px;
+  height: 48px;
+  object-fit: cover;
+  border-radius: 8px;
+  flex-shrink: 0;
+  cursor: zoom-in;
+}
+
+/* ===== NEW (Lesson 4): the add/edit form ===== */
+
+.sheet {
+  border: none;
+  border-radius: 18px;
+  padding: 20px;
+  width: min(520px, calc(100vw - 24px));
+  max-height: calc(100dvh - 24px);
+  margin: auto;
+  background: var(--bg);
+  box-shadow: 0 10px 40px rgba(0, 0, 0, 0.25);
+}
+
+.sheet::backdrop {
+  background: rgba(0, 0, 0, 0.4);
+}
+
+.sheet h2 {
+  font-size: 1.1rem;
+  margin-bottom: 14px;
+}
+
+.sheet form {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.sheet label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 0.8rem;
+  color: var(--muted);
+  flex: 1;
+  min-width: 0;
+}
+
+.sheet input,
+.sheet select,
+.sheet textarea {
+  font: inherit;
+  font-size: 16px;   /* no iPhone zoom */
+  color: #222;
+  background: var(--surface);
+  border: 1px solid #d8d2c4;
+  border-radius: 10px;
+  padding: 9px 10px;
+  width: 100%;
+  outline: none;
+}
+
+.sheet input:focus,
+.sheet select:focus,
+.sheet textarea:focus {
+  border-color: var(--accent);
+}
+
+.form-row {
+  display: flex;
+  gap: 10px;
+}
+
+.photo-field {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.photo-field label.btn-secondary {
+  flex: 0 0 auto;
+  flex-direction: row;
+  color: #333;
+  font-size: 0.88rem;
+}
+
+.photo-field img {
+  width: 64px;
+  height: 64px;
+  object-fit: cover;
+  border-radius: 10px;
+  border: 2px solid var(--accent);
+}
+
+.photo-field img[hidden] {
+  display: none;
+}
+
+.dialog-actions {
+  display: flex;
+  gap: 8px;
+  margin-top: 6px;
+}
+
+.dialog-actions .spacer {
+  flex: 1;
+}
+
+/* ===== NEW (Lesson 5): settings ===== */
+
+.top-right {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.icon-btn {
+  border: none;
+  background: none;
+  font-size: 1.15rem;
+  color: var(--muted);
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  margin: -6px -8px 0 0;
+}
+
+.icon-btn:hover {
+  background: var(--pill);
+}
+
+.settings {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.settings-section h3 {
+  font-size: 0.85rem;
+  font-weight: 700;
+  margin-bottom: 6px;
+}
+
+.settings-text {
+  font-size: 0.88rem;
+  line-height: 1.45;
+  color: #444;
+  margin-bottom: 10px;
+}
+
+.settings-hint {
+  font-size: 0.75rem;
+  color: var(--muted);
+  margin-top: 8px;
+}
+
+.settings-buttons {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 8px;
+}
+
+.settings-buttons .btn-secondary {
+  justify-content: center;
+}
+
+/* ===== SECURITY: password window ===== */
+.form-error {
+  color: #b23b22;
+  font-size: 0.82rem;
+  min-height: 1em;
+}
+
+@keyframes pop {
+  from { transform: scale(0.96); opacity: 0; }
+  to   { transform: scale(1);    opacity: 1; }
+}

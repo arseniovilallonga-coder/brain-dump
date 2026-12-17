@@ -1,0 +1,20 @@
+# Files that must NEVER be uploaded to GitHub.
+# Git ignores everything that matches these lines.
+
+# Your personal data
+*.xlsx
+*.xls
+*.xlsm
+*.ods
+*.csv
+*.json
+!manifest.webmanifest
+*.jpg
+*.jpeg
+*.heic
+*.pdf
+backups/
+
+# Windows clutter
+Thumbs.db
+desktop.ini

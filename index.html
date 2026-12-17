@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <!-- maximum-scale=1 stops the iPhone from auto-zooming when you tap a text box or menu -->
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1, viewport-fit=cover">
+
+  <!-- SECURITY: Content Security Policy. The browser enforces these rules:
+       • scripts, styles and data may only come from this site ('self')
+       • the app may not send data to any other website (connect-src)
+       • photos may only come from the app's own blob: URLs
+       If code were ever injected into a note, it still couldn't load
+       outside scripts or send your data anywhere. -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' blob:; connect-src 'self'; font-src 'self'; media-src 'self' blob:; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <!-- Don't tell other sites which page you came from -->
+  <meta name="referrer" content="no-referrer">
+  <title>Brain Dump</title>
+  <link rel="stylesheet" href="style.css">
+
+  <!-- NEW (Lesson 5): make it an installable app -->
+  <link rel="manifest" href="manifest.webmanifest">          <!-- name, icons, colours -->
+  <link rel="icon" href="icons/favicon-32.png" type="image/png">
+  <meta name="theme-color" content="#f4f1ea">
+  <!-- iPhone-specific: home screen icon and full-screen mode -->
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Brain Dump">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+</head>
+<body>
+
+  <!-- Top bar: app name + counter for the current view -->
+  <header class="top-bar">
+    <div class="title-block">
+      <h1>Brain Dump</h1>
+      <!-- NEW: backup status ("Backed up today 08:30"). Hidden on iPhone -->
+      <button type="button" id="backup-status" class="backup-status" hidden></button>
+    </div>
+    <div class="top-right">
+      <span id="note-count" class="note-count"></span>
+      <!-- NEW (Lesson 5): settings -->
+      <button type="button" id="settings-btn" class="icon-btn" aria-label="Settings">⚙︎</button>
+    </div>
+  </header>
+
+  <!-- Filter tabs (All, To-dos, Restaurants...). JavaScript creates the buttons -->
+  <nav id="filters" class="filters" aria-label="Filter notes"></nav>
+
+  <!-- The "chat": JavaScript fills this with your notes -->
+  <main id="chat" class="chat"></main>
+
+  <!-- Bottom area: photo preview + category chips + typing box -->
+  <div class="composer-area">
+    <!-- NEW: preview of the photo you're about to send (hidden when empty) -->
+    <div id="photo-preview" class="photo-preview" hidden>
+      <img id="photo-preview-img" alt="Photo to send">
+      <button type="button" id="photo-remove" class="photo-remove" aria-label="Remove photo">✕</button>
+    </div>
+
+    <div id="chips" class="chips" aria-label="Category"></div>
+
+    <form id="composer" class="composer">
+      <!-- NEW: photo button. The real file input is hidden; the label is what you tap.
+           On iPhone it offers "Take Photo" or "Photo Library". -->
+      <label class="photo-btn" aria-label="Add photo">
+        📷
+        <input type="file" id="photo-input" accept="image/*" hidden>
+      </label>
+
+      <!-- autocorrect="off" so the iPhone doesn't "fix" codes like xm or xt -->
+      <textarea id="note-input" rows="1" placeholder="Dump a thought..."
+                autocomplete="off" autocorrect="off" spellcheck="false"></textarea>
+      <button type="submit" id="send-btn" aria-label="Save note" disabled>&#10148;</button>
+    </form>
+  </div>
+
+  <!-- Small message that pops up, e.g. "Saved to To-dos" -->
+  <div id="toast" class="toast" role="status"></div>
+
+  <!-- NEW: full-screen photo viewer. Tap anywhere to close -->
+  <div id="lightbox" class="lightbox" hidden>
+    <img id="lightbox-img" alt="Full-size photo">
+  </div>
+
+  <!-- NEW: form to add or edit a car repair. <dialog> is a built-in pop-up window -->
+  <dialog id="car-dialog" class="sheet">
+    <form id="car-form">
+      <h2 id="car-dialog-title">New repair</h2>
+
+      <label>Date
+        <input type="date" name="date" required>
+      </label>
+
+      <div class="form-row">
+        <label>Cost (€)
+          <input type="number" name="cost" step="0.01" min="0" inputmode="decimal" placeholder="0.00">
+        </label>
+        <label>Type
+          <select name="type">
+            <option value="">—</option>
+            <!-- options added by car.js from CAR_TYPES -->
+          </select>
+        </label>
+      </div>
+
+      <label>Description
+        <textarea name="description" rows="2" placeholder="e.g. Oil, filters and front brake pads"></textarea>
+      </label>
+
+      <div class="form-row">
+        <label>Mileage (km)
+          <input type="number" name="km" min="0" inputmode="numeric">
+        </label>
+        <label>Invoice no.
+          <input type="text" name="invoice" autocomplete="off">
+        </label>
+      </div>
+
+      <label>Workshop
+        <input type="text" name="workshop" autocomplete="off">
+      </label>
+
+      <div class="photo-field">
+        <img id="car-photo-preview" alt="Invoice photo" hidden>
+        <label class="btn-secondary">📷 Invoice photo
+          <input type="file" id="car-photo-input" accept="image/*" hidden>
+        </label>
+        <button type="button" id="car-photo-remove" class="btn-link" hidden>Remove photo</button>
+      </div>
+
+      <div class="dialog-actions">
+        <button type="button" id="car-delete" class="btn-danger" hidden>Delete</button>
+        <span class="spacer"></span>
+        <button type="button" id="car-cancel" class="btn-secondary">Cancel</button>
+        <button type="submit" class="btn-primary">Save</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- NEW (Lesson 5): settings, mainly backups -->
+  <dialog id="settings-dialog" class="sheet">
+    <div class="settings">
+      <h2>Settings</h2>
+
+      <section class="settings-section">
+        <h3>Backup password</h3>
+        <p id="settings-password-text" class="settings-text"></p>
+        <div class="settings-buttons">
+          <button type="button" id="password-set-btn" class="btn-secondary">🔑 Set backup password</button>
+        </div>
+      </section>
+
+      <section class="settings-section">
+        <h3>Backup</h3>
+        <p id="settings-backup-text" class="settings-text"></p>
+        <div class="settings-buttons">
+          <!-- Only on PC (Edge/Chrome): save to a folder automatically -->
+          <button type="button" id="backup-folder-btn" class="btn-secondary">📁 Back up to folder now</button>
+          <!-- Everywhere, iPhone included: download one backup file -->
+          <button type="button" id="backup-download-btn" class="btn-secondary">⬇ Download backup file</button>
+          <button type="button" id="backup-restore-btn" class="btn-secondary">⬆ Restore from backup file</button>
+        </div>
+        <p class="settings-hint">Backups are encrypted with your backup password. Restoring only adds what's missing. It never deletes or overwrites anything.</p>
+      </section>
+
+      <section class="settings-section">
+        <h3>About</h3>
+        <p class="settings-text">Brain Dump · Lesson 5<br><span id="settings-mode"></span></p>
+      </section>
+
+      <div class="dialog-actions">
+        <span class="spacer"></span>
+        <button type="button" id="settings-close" class="btn-primary">Done</button>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- SECURITY: password window for encrypted backups -->
+  <dialog id="password-dialog" class="sheet">
+    <form id="password-form">
+      <h2 id="password-title">Backup password</h2>
+      <p id="password-message" class="settings-text"></p>
+      <label>Password
+        <input type="password" id="password-input" required>
+      </label>
+      <label id="password-confirm-label">Repeat the password
+        <input type="password" id="password-confirm" autocomplete="new-password">
+      </label>
+      <p id="password-error" class="form-error" role="alert"></p>
+      <div class="dialog-actions">
+        <span class="spacer"></span>
+        <button type="button" id="password-cancel" class="btn-secondary">Cancel</button>
+        <button type="submit" class="btn-primary">OK</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- NEW (Lesson 5): hidden file picker used by "Restore from backup file" -->
+  <input type="file" id="restore-input" accept=".json,application/json" hidden>
+
+  <!-- NEW: hidden file picker used by "Import Excel" -->
+  <input type="file" id="car-import-input" accept=".xlsx" hidden>
+
+  <!-- Order matters: each file can use what the previous ones define.
+       app.js goes last and starts everything. -->
+  <script src="db.js"></script>
+  <script src="car.js"></script>
+  <script src="crypto.js"></script>
+  <script src="backup.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
